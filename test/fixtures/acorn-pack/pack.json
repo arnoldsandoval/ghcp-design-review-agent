@@ -1,7 +1,6 @@
 {
   "name": "Acorn",
   "version": "1.0.0",
-  "framework": "react",
   "defaultTheme": "day",
   "themes": { "day": ["tokens.json"] },
   "reference": { "default": "var(--acorn-{path})" },

@@ -29,6 +29,8 @@ export async function review(browser, target, pack, options = {}) {
       hiddenRegions: page.hidden,
       notReviewed: [
         ...(page.hidden ? ['Content hidden from assistive technology, such as the page behind an open dialog'] : []),
+        ...(page.closedOff.shadow.length ? [`Inside web components that use shadow DOM: ${page.closedOff.shadow.join(', ')}`] : []),
+        ...(page.closedOff.frames ? [`Inside ${page.closedOff.frames} embedded frame${page.closedOff.frames > 1 ? 's' : ''}`] : []),
         'Other screen sizes, themes and states',
         'Meaning, wording and whether the pattern suits the task',
       ],

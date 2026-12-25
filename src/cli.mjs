@@ -41,6 +41,7 @@ export function formatReview(result) {
 
 export function formatGuide(pack) {
   const lines = [`# Building with ${pack.name} ${pack.version}`, ''];
+  if (pack.framework) lines.push(`Write components for ${pack.framework}.`, '');
   if (pack.components.length) {
     lines.push('## Components', '');
     for (const item of pack.components) lines.push(`- **${item.name}** (\`${item.import}\`): ${item.use}${item.props ? ` Props: ${item.props}` : ''}`);

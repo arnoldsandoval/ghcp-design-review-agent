@@ -79,7 +79,7 @@ function validateRule(rule, index) {
 export async function loadPack(directory, { theme } = {}) {
   const root = path.resolve(directory);
   const manifest = await readJson(path.join(root, 'pack.json'));
-  for (const field of ['name', 'version', 'framework', 'themes', 'defaultTheme']) {
+  for (const field of ['name', 'version', 'themes', 'defaultTheme']) {
     if (!manifest[field]) throw new PackError(`pack.json is missing "${field}"`);
   }
   const themeName = theme ?? manifest.defaultTheme;
@@ -96,6 +96,8 @@ export async function loadPack(directory, { theme } = {}) {
     root,
     name: manifest.name,
     version: manifest.version,
+    // Only a hint for whoever writes the code. The checks read the rendered page, so they work with any web framework.
+    framework: manifest.framework ?? null,
     theme: themeName,
     suggest: { text: [], background: [], ...manifest.suggest },
     exceptions: manifest.exceptions ?? [],
