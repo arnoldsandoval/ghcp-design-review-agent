@@ -1,0 +1,20 @@
+{
+  "name": "design-review-agent",
+  "version": "0.1.0",
+  "description": "Reviews interfaces against a design system that plugs in as a pack.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "design-review": "bin/design-review.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

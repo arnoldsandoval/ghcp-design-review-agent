@@ -1,0 +1,11 @@
+{
+  "name": "Acorn",
+  "version": "1.0.0",
+  "framework": "react",
+  "defaultTheme": "day",
+  "themes": { "day": ["tokens.json"] },
+  "reference": { "default": "var(--acorn-{path})" },
+  "suggest": { "text": ["bark", "moss"], "background": ["paper"] },
+  "rules": "rules.json",
+  "exceptions": [{ "selector": ".leaf", "property": "padding", "values": [7], "reason": "Optical balance" }]
+}
