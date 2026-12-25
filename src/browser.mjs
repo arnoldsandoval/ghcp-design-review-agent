@@ -33,7 +33,7 @@ export async function capture(browser, target, { pack, width = 1200, height = 80
     if (!elements.length) throw new Error('Nothing is visible on the page, so it was not reviewed');
     if (screenshot) await page.screenshot({ path: screenshot });
     const structure = await page.evaluate(collectParts, pack.rules.filter((rule) => rule.layer === 'check'));
-    return { target, width, height, elements, structure, hidden: await page.evaluate(countHidden) };
+    return { target, width, height, elements, structure, hidden: await page.evaluate(countHidden), closedOff: await page.evaluate(findClosedOff) };
   } finally {
     await page.close();
   }
@@ -71,6 +71,21 @@ function countHidden() {
     const box = element.getBoundingClientRect();
     return element.tagName !== 'svg' && element.innerText?.trim() && box.width > 1 && box.height > 1;
   }).length;
+}
+
+// Finds visible parts of the page that `collect` can't see into, so they are never skipped silently.
+function findClosedOff() {
+  const names = { shadow: new Set(), frames: 0 };
+  for (const element of document.body.querySelectorAll('*')) {
+    const box = element.getBoundingClientRect();
+    if (box.width <= 1 || box.height <= 1 || !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (element.closest('[aria-hidden="true"], [inert]')) continue;
+    if (element.localName === 'iframe') names.frames += 1;
+    // A closed shadow root can't be detected, so a custom element that shows something but has no content counts too.
+    const looksClosed = element.localName.includes('-') && !element.childNodes.length;
+    if (element.shadowRoot || looksClosed) names.shadow.add(element.localName);
+  }
+  return { shadow: [...names.shadow], frames: names.frames };
 }
 
 function collect(exceptionSelectors) {

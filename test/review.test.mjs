@@ -5,7 +5,7 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { openBrowser } from '../src/browser.mjs';
 import { contrastRatio, requiredRatio } from '../src/checks/contrast.mjs';
-import { main } from '../src/cli.mjs';
+import { formatGuide, main } from '../src/cli.mjs';
 import { loadPack, PackError } from '../src/pack.mjs';
 import { review } from '../src/review.mjs';
 
@@ -105,6 +105,23 @@ describe('coverage', () => {
     assert.deepEqual(kinds(result), []);
     assert.match(result.coverage.notReviewed[0], /hidden/);
   });
+  it('names web components and frames it could not see into', async () => {
+    const result = await run(`<p>Hi</p><oak-open></oak-open><oak-closed></oak-closed><iframe srcdoc="<p>Framed</p>"></iframe>
+      <script>
+        for (const [name, mode] of [['oak-open', 'open'], ['oak-closed', 'closed']]) {
+          customElements.define(name, class extends HTMLElement {
+            connectedCallback() { this.attachShadow({ mode }).innerHTML = '<style>:host{display:block}</style><p style="color:#eee">Faint</p>'; }
+          });
+        }
+      </script>`);
+    const skipped = result.coverage.notReviewed.join('\n');
+    assert.match(skipped, /shadow DOM: oak-open, oak-closed/);
+    assert.match(skipped, /Inside 1 embedded frame/);
+  });
+  it('does not mention web components it can read', async () => {
+    const result = await run('<oak-plain style="display:block"><p>Readable</p></oak-plain>');
+    assert.doesNotMatch(result.coverage.notReviewed.join(), /shadow DOM/);
+  });
   it('lists the rules it could not judge', async () => {
     assert.deepEqual((await run('<p>Hi</p>')).judge.map((rule) => rule.id), ['plain-words']);
   });
@@ -118,6 +135,11 @@ describe('packs and command line', () => {
   it('explains what is wrong with a pack', async () => {
     await assert.rejects(loadPack(directory), PackError);
     await assert.rejects(loadPack(PACK, { theme: 'night' }), /Unknown theme "night"; this pack has day/);
+  });
+  it('treats the framework as an optional hint', async () => {
+    assert.equal(pack.framework, null);
+    assert.doesNotMatch(formatGuide(pack), /Write components for/);
+    assert.match(formatGuide({ ...pack, framework: 'Vue' }), /Write components for Vue\./);
   });
   it('exits with 2 when the review could not run', async (context) => {
     context.mock.method(console, 'error', () => {});
