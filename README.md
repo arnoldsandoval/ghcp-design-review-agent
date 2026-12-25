@@ -32,13 +32,25 @@ In Copilot, open this folder and ask: "Review `examples/oak-card.html` with the 
 | File | What it holds |
 | --- | --- |
 | `pack.json` | Name, version, themes, an optional framework hint, how tokens are written in code, and known exceptions with reasons |
-| `tokens/` | Tokens in the Design Tokens Community Group format, in groups named `color`, `font-size`, `space` and `radius` |
+| `tokens/` | Colors, text sizes, spacing and corner radii. See [token formats](#token-formats) |
 | `components.json` | Components and when to use them |
 | `rules.json` | Rules, each with a reason, a severity and the layer that enforces it |
 
 `test/fixtures/acorn-pack` is a tiny made-up system. The tests and the example use it. Put your own pack in `packs/`.
 
 If the app adds `data-source="file:line"` to its elements, findings point to the code, and values inside the system's own components are left alone. `examples/source-runtime.js` shows how in React. Other frameworks need their own version. Without the markers, findings name the element instead, and a component's own spacing may be flagged.
+
+### Token formats
+
+The agent reads Design Tokens Community Group files and older Tokens Studio files. It follows aliases, and it doesn't matter whether a color is written as hex, HSL, OKLCH or something else.
+
+It recognizes common group names, such as `spacing` or `borderRadius`. If yours are different, name them in `pack.json`:
+
+```json
+"groups": { "space": "gutters", "color": ["brand", "neutral"] }
+```
+
+Relative sizes such as `em` can't be compared with what's on screen. Anything the agent can't read, or has no tokens for, is listed under "Not reviewed". A pack with no usable tokens is refused.
 
 ## Limits
 
