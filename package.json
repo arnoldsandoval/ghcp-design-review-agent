@@ -12,7 +12,8 @@
     "design-review": "bin/design-review.mjs"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "example": "node bin/design-review.mjs check examples/oak-card.html --pack test/fixtures/acorn-pack"
   },
   "dependencies": {
     "playwright-core": "^1.66.1"
