@@ -56,7 +56,7 @@ export function formatGuide(pack) {
   }
   lines.push(`## Tokens (${pack.theme})`, '');
   for (const token of pack.tokens) {
-    const value = token.type === 'color' ? '' : ` ${token.value}px`;
+    const value = token.group === 'color' ? '' : ` ${token.value}px`;
     lines.push(`- \`${token.css}\`${value}${token.description ? `: ${token.description}` : ''}`);
   }
   return lines.join('\n');
