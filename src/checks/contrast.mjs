@@ -30,7 +30,7 @@ export function checkContrast(capture, pack, color) {
   const findings = [];
   const unsure = [];
   const candidates = pack.suggest.text
-    .map((name) => pack.tokens.find((token) => token.type === 'color' && token.name === name))
+    .map((name) => pack.tokens.find((token) => token.group === 'color' && token.name === name))
     .filter(Boolean);
 
   for (const element of capture.elements) {
