@@ -42,6 +42,7 @@ export function formatReview(result) {
 export function formatGuide(pack) {
   const lines = [`# Building with ${pack.name} ${pack.version}`, ''];
   if (pack.framework) lines.push(`Write components for ${pack.framework}.`, '');
+  lines.push(`Text contrast must be at least ${pack.contrast.text}:1, or ${pack.contrast.large}:1 for large text.`, '');
   if (pack.components.length) {
     lines.push('## Components', '');
     for (const item of pack.components) lines.push(`- **${item.name}** (\`${item.import}\`): ${item.use}${item.props ? ` Props: ${item.props}` : ''}`);

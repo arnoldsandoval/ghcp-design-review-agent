@@ -1,4 +1,25 @@
-// WCAG 2.2, 1.4.3 Contrast (Minimum), level AA. Runs for every design system.
+// Text contrast. Every design system gets WCAG 2.2 level AA. A pack can ask for more, but not less.
+export const LEVELS = {
+  AA: { text: 4.5, large: 3, rule: 'WCAG 2.2 1.4.3' },
+  AAA: { text: 7, large: 4.5, rule: 'WCAG 2.2 1.4.6' },
+};
+
+// Accepts "AA", "AAA" or { "text": 5, "large": 3.5 }. Throws an explanation when the setting makes no sense.
+export function readContrast(setting = 'AA') {
+  if (typeof setting === 'string') {
+    if (!Object.hasOwn(LEVELS, setting)) throw new Error(`"contrast" is "${setting}"; use AA, AAA or { "text": 5, "large": 3.5 }`);
+    return LEVELS[setting];
+  }
+  const { text = LEVELS.AA.text, large = LEVELS.AA.large, ...rest } = setting ?? {};
+  const unknown = Object.keys(rest);
+  if (unknown.length) throw new Error(`"contrast" has "${unknown[0]}"; use "text" and "large"`);
+  for (const [name, value] of Object.entries({ text, large })) {
+    if (typeof value !== 'number' || !(value <= 21)) throw new Error(`"contrast.${name}" must be a number up to 21`);
+    if (value < LEVELS.AA[name]) throw new Error(`"contrast.${name}" is ${value}, below the WCAG AA minimum of ${LEVELS.AA[name]}`);
+  }
+  return { text, large, rule: 'Design system contrast' };
+}
+
 const over = (top, bottom) => {
   const alpha = top[3] + bottom[3] * (1 - top[3]);
   if (!alpha) return [0, 0, 0, 0];
@@ -19,9 +40,9 @@ export function contrastRatio(a, b) {
   return (light + 0.05) / (dark + 0.05);
 }
 
-export function requiredRatio({ fontSize, fontWeight }) {
+export function requiredRatio({ fontSize, fontWeight }, contrast = LEVELS.AA) {
   const large = fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700);
-  return large ? 3 : 4.5;
+  return large ? contrast.large : contrast.text;
 }
 
 const WHITE = [255, 255, 255, 1];
@@ -41,7 +62,7 @@ export function checkContrast(capture, pack, color) {
     }
     const background = element.backgrounds.map(color).reduceRight((below, layer) => over(layer, below), WHITE);
     const ratio = contrastRatio(over(color(element.textColor), background), background);
-    const required = requiredRatio(element.style);
+    const required = requiredRatio(element.style, pack.contrast);
     if (ratio >= required) continue;
     // The quietest token that still passes changes the design least.
     const better = candidates
@@ -50,7 +71,7 @@ export function checkContrast(capture, pack, color) {
       .sort((x, y) => x.ratio - y.ratio)[0];
     findings.push({
       check: 'contrast',
-      rule: 'WCAG 2.2 1.4.3',
+      rule: ratio < requiredRatio(element.style) ? LEVELS.AA.rule : pack.contrast.rule,
       severity: 'error',
       element: element.label,
       source: element.source,
