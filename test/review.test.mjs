@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { openBrowser } from '../src/browser.mjs';
-import { contrastRatio, requiredRatio } from '../src/checks/contrast.mjs';
+import { contrastRatio, readContrast, requiredRatio } from '../src/checks/contrast.mjs';
 import { formatGuide, main } from '../src/cli.mjs';
 import { loadPack, PackError } from '../src/pack.mjs';
 import { review } from '../src/review.mjs';
@@ -24,10 +24,10 @@ after(async () => {
   if (directory) await rm(directory, { recursive: true });
 });
 
-async function run(body) {
+async function run(body, using = pack) {
   const file = path.join(directory, `${Math.random().toString(36).slice(2)}.html`);
   await writeFile(file, `<!doctype html><style>*{margin:0}body{font:16px sans-serif;color:#3b2a1a;background:#fffdf7}</style>${body}`);
-  return review(browser, file, pack);
+  return review(browser, file, using);
 }
 const kinds = (result) => result.findings.map((finding) => `${finding.check}:${finding.property}`);
 
@@ -46,6 +46,22 @@ describe('contrast', () => {
     const finding = findings.find((item) => item.check === 'contrast');
     assert.match(finding.message, /needs at least 4\.5:1/);
     assert.equal(finding.fix.value, 'var(--acorn-color-moss)');
+  });
+  it('lets a pack ask for more', async () => {
+    const page = '<p style="color:#6b5b4b">Fine for AA only</p>';
+    const contrast = (result) => result.findings.filter((item) => item.check === 'contrast');
+    assert.equal(contrast(await run(page)).length, 0);
+    const [finding] = contrast(await run(page, { ...pack, contrast: readContrast('AAA') }));
+    assert.match(finding.message, /needs at least 7:1/);
+    assert.equal(finding.rule, 'WCAG 2.2 1.4.6');
+    // Both text tokens are tried against the stricter ratio.
+    assert.equal(finding.fix.value, 'var(--acorn-color-bark)');
+  });
+  it('fills in a partial setting, and never goes below AA', () => {
+    assert.deepEqual(readContrast({ text: 5 }), { text: 5, large: 3, rule: 'Design system contrast' });
+    assert.throws(() => readContrast({ text: 3 }), /below the WCAG AA minimum of 4\.5/);
+    assert.throws(() => readContrast({ large: 2 }), /below the WCAG AA minimum of 3/);
+    for (const setting of ['A', { body: 7 }, { text: '7' }, { text: 30 }]) assert.throws(() => readContrast(setting), /"contrast/);
   });
   it('blends see-through layers', async () => {
     const { findings } = await run('<div style="background:rgba(0,0,0,.6)"><p>Dark on dark</p></div>');

@@ -1,6 +1,7 @@
 // Loads and validates a design system pack. Nothing here may name a specific design system.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { readContrast } from './checks/contrast.mjs';
 import { readTokens, TokenError } from './tokens.mjs';
 
 export class PackError extends Error {}
@@ -46,6 +47,14 @@ async function loadTokens(root, files, { groups, reference }) {
   }
 }
 
+function loadContrast(setting) {
+  try {
+    return readContrast(setting);
+  } catch (error) {
+    throw new PackError(error.message);
+  }
+}
+
 export async function loadPack(directory, { theme } = {}) {
   const root = path.resolve(directory);
   const manifest = await readJson(path.join(root, 'pack.json'));
@@ -69,6 +78,7 @@ export async function loadPack(directory, { theme } = {}) {
     framework: manifest.framework ?? null,
     theme: themeName,
     suggest: { text: [], background: [], ...manifest.suggest },
+    contrast: loadContrast(manifest.contrast),
     exceptions: manifest.exceptions ?? [],
     tokens,
     unreadable,
