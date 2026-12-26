@@ -4,7 +4,7 @@ Reviews an interface against a design system, explains what is off and suggests 
 
 It works in two layers:
 
-1. **Code checks** give the same answer every time: text contrast, off-system values, and structural rules from the pack.
+1. **Code checks** give the same answer every time: accessibility, text contrast, off-system values, and structural rules from the pack.
 2. **AI review** judges what code can't, such as whether a button's label says what will happen. It runs in GitHub Copilot through the skills in `.github/skills/`.
 
 ## Try it
@@ -50,6 +50,10 @@ Every system is checked against WCAG 2.2 level AA. A pack can ask for more in `p
 
 Or set your own ratios with `"contrast": { "text": 5, "large": 3.5 }`. A pack can't go below AA.
 
+### Accessibility
+
+[axe-core](https://github.com/dequelabs/axe-core) checks names, labels, text alternatives, ARIA and target size against WCAG 2.2 A and AA. Text contrast uses the agent's own check, because it can suggest a token and because axe skips text in a fixed dialog while the page behind it can't scroll. Inside shadow DOM, contrast comes from axe.
+
 ### Token formats
 
 The agent reads Design Tokens Community Group files and older Tokens Studio files. It follows aliases, and it doesn't matter whether a color is written as hex, HSL, OKLCH or something else.
@@ -66,11 +70,12 @@ Relative sizes such as `em` can't be compared with what's on screen. Anything th
 
 - This is an early version. The checks are tested on small made-up pages, not on real products, and the Copilot skills have not been evaluated yet.
 - The checks see one screen size, theme and state at a time. `--theme` picks the tokens to compare with, so the page must be showing the same theme.
-- It can't see inside shadow DOM or embedded frames. It lists them as not reviewed.
+- It checks accessibility inside open shadow DOM, but not design system values. It can't see into closed shadow DOM or embedded frames. All of these are listed as not reviewed.
+- It doesn't test keyboard use: tab order, or whether focus is visible.
 - It reviews web pages only, not native iOS or Android apps.
 - An off-system check can't tell when a real token is used for the wrong job.
 - Passing the checks does not make a screen accessible.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). axe-core, a dependency, is under the Mozilla Public License 2.0.

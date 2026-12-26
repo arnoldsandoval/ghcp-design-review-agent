@@ -91,7 +91,7 @@ describe('gaps are never silent', () => {
     browser = await openBrowser();
     directory = await mkdtemp(path.join(tmpdir(), 'design-review-'));
     await writeFile(path.join(directory, 'pack.json'), JSON.stringify({ name: 'Gap', version: '1', themes: { a: ['tokens.json'] }, defaultTheme: 'a' }));
-    await writeFile(path.join(directory, 'page.html'), '<style>*{margin:0}body{color:#36c;background:hsl(0 0% 100%)}</style><p>Hi</p>');
+    await writeFile(path.join(directory, 'page.html'), '<!doctype html><html lang="en"><title>Test</title><style>*{margin:0}body{color:#36c;background:hsl(0 0% 100%)}</style><p>Hi</p>');
   });
   after(async () => {
     await browser?.close();
