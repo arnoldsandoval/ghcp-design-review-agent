@@ -40,6 +40,16 @@ In Copilot, open this folder and ask: "Review `examples/oak-card.html` with the 
 
 If the app adds `data-source="file:line"` to its elements, findings point to the code, and values inside the system's own components are left alone. `examples/source-runtime.js` shows how in React. Other frameworks need their own version. Without the markers, findings name the element instead, and a component's own spacing may be flagged.
 
+### Text contrast
+
+Every system is checked against WCAG 2.2 level AA. A pack can ask for more in `pack.json`:
+
+```json
+"contrast": "AAA"
+```
+
+Or set your own ratios with `"contrast": { "text": 5, "large": 3.5 }`. A pack can't go below AA.
+
 ### Token formats
 
 The agent reads Design Tokens Community Group files and older Tokens Studio files. It follows aliases, and it doesn't matter whether a color is written as hex, HSL, OKLCH or something else.
