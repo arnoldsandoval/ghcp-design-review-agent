@@ -1,10 +1,11 @@
 import { capture, normalizeColors } from './browser.mjs';
+import { checkAccessibility } from './checks/accessibility.mjs';
 import { checkContrast } from './checks/contrast.mjs';
 import { checkStructure } from './checks/structure.mjs';
 import { checkTokens } from './checks/tokens.mjs';
 import { describeGaps } from './tokens.mjs';
 
-const CHECKS = [checkContrast, checkTokens, checkStructure];
+const CHECKS = [checkContrast, checkAccessibility, checkTokens, checkStructure];
 
 export async function review(browser, target, source, options = {}) {
   const page = await capture(browser, target, { pack: source, ...options });
@@ -38,8 +39,10 @@ export async function review(browser, target, source, options = {}) {
       notReviewed: [
         ...describeGaps(pack),
         ...(page.hidden ? ['Content hidden from assistive technology, such as the page behind an open dialog'] : []),
-        ...(page.closedOff.shadow.length ? [`Inside web components that use shadow DOM: ${page.closedOff.shadow.join(', ')}`] : []),
+        ...(page.closedOff.shadow.length ? [`Design system values and rules inside web components that use shadow DOM: ${page.closedOff.shadow.join(', ')}`] : []),
+        ...(page.closedOff.closed.length ? [`Anything inside closed web components: ${page.closedOff.closed.join(', ')}`] : []),
         ...(page.closedOff.frames ? [`Inside ${page.closedOff.frames} embedded frame${page.closedOff.frames > 1 ? 's' : ''}`] : []),
+        'Using it with a keyboard: tab order, and whether focus is visible',
         'Other screen sizes, themes and states',
         'Meaning, wording and whether the pattern suits the task',
       ],

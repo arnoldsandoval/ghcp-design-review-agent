@@ -3,7 +3,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { openBrowser } from '../src/browser.mjs';
+import { openBrowser, toUrl } from '../src/browser.mjs';
+import { runAxe } from '../src/checks/accessibility.mjs';
 import { contrastRatio, readContrast, requiredRatio } from '../src/checks/contrast.mjs';
 import { formatGuide, main } from '../src/cli.mjs';
 import { loadPack, PackError } from '../src/pack.mjs';
@@ -24,9 +25,17 @@ after(async () => {
   if (directory) await rm(directory, { recursive: true });
 });
 
+async function axeContrast(file) {
+  const page = await browser.newPage();
+  await page.goto(toUrl(file));
+  const { failed, unsure } = await runAxe(page);
+  await page.close();
+  return [...failed, ...unsure].filter((item) => item.rule === 'color-contrast').length;
+}
+
 async function run(body, using = pack) {
   const file = path.join(directory, `${Math.random().toString(36).slice(2)}.html`);
-  await writeFile(file, `<!doctype html><style>*{margin:0}body{font:16px sans-serif;color:#3b2a1a;background:#fffdf7}</style>${body}`);
+  await writeFile(file, `<!doctype html><html lang="en"><title>Test</title><style>*{margin:0}body{font:16px sans-serif;color:#3b2a1a;background:#fffdf7}</style>${body}`);
   return review(browser, file, using);
 }
 const kinds = (result) => result.findings.map((finding) => `${finding.check}:${finding.property}`);
@@ -74,6 +83,46 @@ describe('contrast', () => {
   it('says it is unsure over an image instead of guessing', async () => {
     const result = await run('<div style="background:linear-gradient(red,blue)"><p>Over a gradient</p></div>');
     assert.equal(result.unsure.length, 1);
+  });
+});
+
+describe('accessibility', () => {
+  const axe = (result) => result.findings.filter((item) => item.check === 'accessibility').map((item) => item.property);
+  it('finds what axe finds, in plain language, with the source', async () => {
+    const result = await run('<div data-source="App.jsx:9"><button><svg width="20" height="20"></svg></button></div><input><img src="data:," width="20" height="20">');
+    assert.deepEqual(axe(result).sort(), ['button-name', 'image-alt', 'label']);
+    const button = result.findings.find((item) => item.property === 'button-name');
+    assert.equal(button.message, 'This button has no name.');
+    assert.equal(button.severity, 'error');
+    assert.equal(button.source, 'App.jsx:9');
+  });
+  it('checks target size', async () => {
+    const small = '<button style="width:16px;height:16px;padding:0;border:0" aria-label="Go"></button>';
+    assert.deepEqual(axe(await run(`<div>${small}${small}</div>`)), ['target-size', 'target-size']);
+  });
+  it("falls back to axe's own words for other rules", async () => {
+    const result = await run('<p role="checkbox" tabindex="0">Tick</p>');
+    const finding = result.findings.find((item) => item.check === 'accessibility');
+    assert.match(finding.fix.text, /https:\/\/dequeuniversity\.com/);
+    assert.doesNotMatch(finding.fix.text, /Fix (any|all)|undefined/);
+  });
+  it('reports faint text once on the page, and also inside shadow DOM', async () => {
+    const result = await run(`<p style="color:#bbb">Page</p><oak-note></oak-note><script>
+      customElements.define('oak-note', class extends HTMLElement {
+        connectedCallback() { this.attachShadow({ mode: 'open' }).innerHTML = '<p style="color:#bbb">Shadow</p>'; }
+      });</script>`);
+    assert.deepEqual(axe(result), ['color-contrast']);
+    assert.equal(result.findings.filter((item) => item.check === 'contrast').length, 1);
+  });
+  it('catches faint text in a dialog that locks scrolling, which axe skips', async () => {
+    const result = await run('<style>body{overflow:hidden}</style><div><div style="position:fixed;inset:0"><div role="dialog" aria-label="Note" style="background:#fffdf7"><p style="color:#bbb">Faint</p></div></div></div>');
+    assert.equal(result.findings.filter((item) => item.check === 'contrast').length, 1);
+    // If this fails after an axe update, axe no longer skips the text and its contrast check may be enough.
+    assert.equal(await axeContrast(result.page), 0);
+  });
+  it('works on a page that blocks added scripts', async () => {
+    const result = await run('<meta http-equiv="Content-Security-Policy" content="script-src \'none\'"><input>');
+    assert.deepEqual(axe(result), ['label']);
   });
 });
 
@@ -131,7 +180,8 @@ describe('coverage', () => {
         }
       </script>`);
     const skipped = result.coverage.notReviewed.join('\n');
-    assert.match(skipped, /shadow DOM: oak-open, oak-closed/);
+    assert.match(skipped, /shadow DOM: oak-open$/m);
+    assert.match(skipped, /closed web components: oak-closed/);
     assert.match(skipped, /Inside 1 embedded frame/);
   });
   it('does not mention web components it can read', async () => {
