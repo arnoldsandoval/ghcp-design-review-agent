@@ -1,0 +1,15 @@
+[
+  {
+    "id": "card-order",
+    "statement": "A card's picture comes before its title.",
+    "reason": "People scan the pictures first.",
+    "severity": "warning",
+    "layer": "check",
+    "check": {
+      "type": "order",
+      "within": "article",
+      "sequence": [{ "name": "picture", "selector": "[data-picture]" }, { "name": "title", "selector": "h2" }]
+    }
+  },
+  { "id": "plain-words", "statement": "Use plain words.", "reason": "Everyone should understand it.", "severity": "warning", "layer": "review" }
+]
